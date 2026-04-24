@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sentiment-Based Product Review Search Engine</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .stats-bar {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 25px;
+            display: flex;
+            justify-content: space-around;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 2em;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .stat-label {
+            color: #666;
+            margin-top: 5px;
+        }
+
+        .search-container {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 25px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.15);
+        }
+
+        .search-box {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .search-input {
+            flex: 1;
+            padding: 15px 20px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        .search-input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .search-btn {
+            padding: 15px 40px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .search-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .filters {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .filter-group {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .filter-label {
+            font-weight: 600;
+            color: #333;
+        }
+
+        .sentiment-btn {
+            padding: 8px 20px;
+            border: 2px solid #e0e0e0;
+            background: white;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 14px;
+        }
+
+        .sentiment-btn:hover {
+            border-color: #667eea;
+        }
+
+        .sentiment-btn.active {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        .sentiment-btn.positive.active {
+            background: #10b981;
+            border-color: #10b981;
+        }
+
+        .sentiment-btn.negative.active {
+            background: #ef4444;
+            border-color: #ef4444;
+        }
+
+        .sentiment-btn.neutral.active {
+            background: #f59e0b;
+            border-color: #f59e0b;
+        }
+
+        .source-select {
+            padding: 8px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        .results-info {
+            background: white;
+            border-radius: 10px;
+            padding: 15px 20px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .results-info.show {
+            display: block;
+        }
+
+        .results-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 20px;
+        }
+
+        .result-card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+
+        .result-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+        }
+
+        .product-name {
+            font-size: 1.1em;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 10px;
+            line-height: 1.4;
+        }
+
+        .product-meta {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 15px;
+            color: #666;
+            font-size: 0.9em;
+        }
+
+        .price {
+            font-weight: 600;
+            color: #667eea;
+        }
+
+        .rating {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .stars {
+            color: #fbbf24;
+        }
+
+        .review-text {
+            background: #f9fafb;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 12px;
+            color: #444;
+            line-height: 1.6;
+        }
+
+        .sentiment-badges {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .badge {
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 0.85em;
+            font-weight: 500;
+        }
+
+        .badge.positive {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .badge.negative {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .badge.neutral {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .badge.vader {
+            background: #e0e7ff;
+            color: #3730a3;
+        }
+
+        .badge.textblob {
+            background: #ddd6fe;
+            color: #5b21b6;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: white;
+            font-size: 1.2em;
+            display: none;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .no-results {
+            text-align: center;
+            padding: 40px;
+            background: white;
+            border-radius: 12px;
+            display: none;
+        }
+
+        .no-results.show {
+            display: block;
+        }
+
+        .error {
+            background: #fee2e2;
+            color: #991b1b;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .error.show {
+            display: block;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 1.8em;
+            }
+
+            .stats-bar {
+                flex-direction: column;
+                gap: 15px;
+            }
+
+            .search-box {
+                flex-direction: column;
+            }
+
+            .filters {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            .results-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔍 Sentiment-Based Product Review Search</h1>
+            <p>Search and filter product reviews by sentiment analysis</p>
+        </div>
+
+        <div class="stats-bar" id="statsBar">
+            <div class="stat-item">
+                <div class="stat-value" id="totalDocs">-</div>
+                <div class="stat-label">Total Reviews</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="totalTerms">-</div>
+                <div class="stat-label">Unique Terms</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="positiveCount">-</div>
+                <div class="stat-label">Positive</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="negativeCount">-</div>
+                <div class="stat-label">Negative</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="neutralCount">-</div>
+                <div class="stat-label">Neutral</div>
+            </div>
+        </div>
+
+        <div class="search-container">
+            <div class="search-box">
+                <input
+                    type="text"
+                    class="search-input"
+                    id="searchInput"
+                    placeholder="Search for products (e.g., 'good quality product', 'battery life', 'disappointing')..."
+                    autocomplete="off"
+                >
+                <button class="search-btn" onclick="performSearch()">Search</button>
+            </div>
+
+            <div class="filters">
+                <div class="filter-group">
+                    <span class="filter-label">Sentiment:</span>
+                    <button class="sentiment-btn active" data-sentiment="all" onclick="setSentiment('all')">All</button>
+                    <button class="sentiment-btn positive" data-sentiment="positive" onclick="setSentiment('positive')">Positive</button>
+                    <button class="sentiment-btn negative" data-sentiment="negative" onclick="setSentiment('negative')">Negative</button>
+                    <button class="sentiment-btn neutral" data-sentiment="neutral" onclick="setSentiment('neutral')">Neutral</button>
+                </div>
+
+                <div class="filter-group">
+                    <span class="filter-label">Analysis Method:</span>
+                    <select class="source-select" id="sentimentSource">
+                        <option value="vader">VADER</option>
+                        <option value="textblob">TextBlob</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <div class="error" id="errorMsg"></div>
+
+        <div class="results-info" id="resultsInfo">
+            <strong>Query:</strong> <span id="queryDisplay"></span> |
+            <strong>Tokens:</strong> <span id="tokensDisplay"></span> |
+            <strong>Results:</strong> <span id="resultsCount">0</span>
+        </div>
+
+        <div class="loading" id="loading">
+            <div>🔄 Searching...</div>
+        </div>
+
+        <div class="no-results" id="noResults">
+            <h3>No results found</h3>
+            <p>Try different keywords or change the sentiment filter</p>
+        </div>
+
+        <div class="results-grid" id="resultsGrid"></div>
+    </div>
+
+    <script>
+        let currentSentiment = 'all';
+
+        // Load statistics on page load
+        window.addEventListener('DOMContentLoaded', loadStats);
+
+        // Allow Enter key to search
+        document.getElementById('searchInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                performSearch();
+            }
+        });
+
+        async function loadStats() {
+            try {
+                const response = await fetch('/stats');
+                const data = await response.json();
+
+                document.getElementById('totalDocs').textContent = data.total_documents;
+                document.getElementById('totalTerms').textContent = data.total_terms;
+                document.getElementById('positiveCount').textContent = data.sentiment_distribution.positive || 0;
+                document.getElementById('negativeCount').textContent = data.sentiment_distribution.negative || 0;
+                document.getElementById('neutralCount').textContent = data.sentiment_distribution.neutral || 0;
+            } catch (error) {
+                console.error('Error loading stats:', error);
+            }
+        }
+
+        function setSentiment(sentiment) {
+            currentSentiment = sentiment;
+
+            // Update button states
+            document.querySelectorAll('.sentiment-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            document.querySelector(`[data-sentiment="${sentiment}"]`).classList.add('active');
+        }
+
+        async function performSearch() {
+            const query = document.getElementById('searchInput').value.trim();
+            const sentimentSource = document.getElementById('sentimentSource').value;
+
+            // Show loading
+            document.getElementById('loading').classList.add('show');
+            document.getElementById('resultsGrid').innerHTML = '';
+            document.getElementById('noResults').classList.remove('show');
+            document.getElementById('resultsInfo').classList.remove('show');
+            document.getElementById('errorMsg').classList.remove('show');
+
+            try {
+                const response = await fetch('/search', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        query: query,
+                        sentiment: currentSentiment,
+                        sentiment_source: sentimentSource
+                    })
+                });
+
+                const data = await response.json();
+
+                // Hide loading
+                document.getElementById('loading').classList.remove('show');
+
+                if (data.error) {
+                    showError(data.error);
+                    return;
+                }
+
+                // Show results info
+                document.getElementById('resultsInfo').classList.add('show');
+                document.getElementById('queryDisplay').textContent = data.query || '(empty query)';
+                document.getElementById('tokensDisplay').textContent = data.query_tokens.join(', ') || 'none';
+                document.getElementById('resultsCount').textContent = data.total_results;
+
+                // Display results
+                if (data.results.length === 0) {
+                    document.getElementById('noResults').classList.add('show');
+                } else {
+                    displayResults(data.results, sentimentSource);
+                }
+
+            } catch (error) {
+                document.getElementById('loading').classList.remove('show');
+                showError('Network error: ' + error.message);
+            }
+        }
+
+        function displayResults(results, sentimentSource) {
+            const grid = document.getElementById('resultsGrid');
+
+            results.forEach(result => {
+                const card = document.createElement('div');
+                card.className = 'result-card';
+
+                const sentiment = sentimentSource === 'vader' ? result.vader_sentiment : result.textblob_sentiment;
+                const score = sentimentSource === 'vader' ? result.vader_score : result.textblob_score;
+
+                card.innerHTML = `
+                    <div class="product-name">${result.product_name}</div>
+                    <div class="product-meta">
+                        <span class="price">₹${result.product_price}</span>
+                        <span class="rating">
+                            <span class="stars">${'★'.repeat(result.rate)}${'☆'.repeat(5-result.rate)}</span>
+                            ${result.rate}/5
+                        </span>
+                    </div>
+                    <div class="review-text">
+                        <strong>Review:</strong> ${result.review}
+                        ${result.summary !== 'N/A' ? `<br><strong>Summary:</strong> ${result.summary}` : ''}
+                    </div>
+                    <div class="sentiment-badges">
+                        <span class="badge ${sentiment}">${sentiment.toUpperCase()} (${score.toFixed(3)})</span>
+                        <span class="badge vader">VADER: ${result.vader_sentiment}</span>
+                        <span class="badge textblob">TextBlob: ${result.textblob_sentiment}</span>
+                    </div>
+                `;
+
+                grid.appendChild(card);
+            });
+        }
+
+        function showError(message) {
+            const errorDiv = document.getElementById('errorMsg');
+            errorDiv.textContent = message;
+            errorDiv.classList.add('show');
+        }
+    </script>
+</body>
+</html>
