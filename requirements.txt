@@ -1,0 +1,6 @@
+Flask
+Flask-Login
+Flask-SocketIO
+Flask-PyMongo
+eventlet
+python-dotenv
